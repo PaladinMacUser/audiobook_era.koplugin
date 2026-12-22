@@ -39,7 +39,7 @@ check(detected.backend==Engine.BACKENDS.ESPEAK, "detecting RHVoice does not repl
 inventory["/reader/rhvoice/data/voices/slt/24000/voice.data"]=nil
 detected:detectBackend()
 check(detected.rhvoice_bin==nil, "missing voice data disables the RHVoice option on re-detection")
-inventory["/reader/ito/ito-speak"]=true;inventory["/reader/ito/phonemize.sh"]=true
+inventory["/reader/ito/ito-speak"]=true
 inventory["/reader/ito/ito_female_esp32s3.bin"]=true
 detected:detectBackend()
 check(detected.ito_bin=="/reader/ito/ito-speak" and detected.backend==Engine.BACKENDS.ESPEAK,"Ito detection requires its user-installed model and preserves the current engine")

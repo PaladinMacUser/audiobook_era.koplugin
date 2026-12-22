@@ -89,4 +89,30 @@ check(popup.closed, "close text-selection popup before playback")
 ui.scheduled[#ui.scheduled]()
 check(chosen[#chosen] == "snapshot", "selection text survives popup closure")
 check(not highlight["15_repeat_word"],"selection omits removed repeat action")
+-- Exercise the dictionary and selection callbacks with the KOReader context API.
+plugin.tts_engine={backend="ito"}
+function plugin:getSetting(_,default) return default end
+local selection={selected_text={text="record"}}
+function selection:getSelectedWordContext(n)
+    assert(n==5 and self.selected_text)
+    return "I want to ", " my voice."
+end
+function selection:onClose() self.selected_text=nil end
+local snapshot
+function plugin:readSelectedWord(text,context) snapshot={text,context} end
+local dict={}
+plugin:onDictButtonsReady({highlight=selection},dict)
+dict[1][1].callback()
+check(snapshot[1]=="record" and snapshot[2].before=="I want to ", "legacy dictionary captures context")
+registered.audiobook_read_word.callback({highlight=selection})
+check(snapshot[2].after==" my voice.","modern dictionary captures context")
+highlight["15_read_word"](selection).callback()
+ui.scheduled[#ui.scheduled]()
+check(not selection.selected_text and snapshot[2].before=="I want to ","get context before selection closes")
+local calls=0
+selection.getSelectedWordContext=function() calls=calls+1;error("unsupported document") end
+check(not plugin:_wordContext(selection,"another") and calls==0,"skip ordinary words")
+check(not plugin:_wordContext(selection,"wind") and calls==1,"context lookup failure is nonfatal")
+plugin.tts_engine.backend="rhvoice"
+check(not plugin:_wordContext(selection,"record") and calls==1,"other engines keep their original requests")
 print("ok - " .. checks .. " selected-word and menu integration checks passed")

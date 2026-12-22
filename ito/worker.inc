@@ -62,8 +62,8 @@ static int serve(Ito &engine, const std::string &socket_path, unsigned idle_seco
         }
         double pitch=1;
         valid = valid && (voice=="ItoFemale")
-            && number(pitch_text.c_str(), .85, 1.15, pitch) && mode=="text";
-        bool ok = valid && render(engine, input, output, r, v, l, job + ".cancel", voice, pitch, false);
+            && number(pitch_text.c_str(), .85, 1.15, pitch) && valid_mode(mode);
+        bool ok = valid && render(engine, input, output, r, v, l, job + ".cancel", voice, pitch, is_ipa(mode), high_precision(mode));
         bool cancelled = access((job + ".cancel").c_str(), F_OK) == 0;
         marker(job + ".done", ok ? "OK\n" : cancelled ? "CANCELLED\n" : "ERR synthesis failed\n");
         last = std::chrono::steady_clock::now();

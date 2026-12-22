@@ -208,7 +208,20 @@ def main():
         # Omit --data: this also checks relocation beside the executable.
         # The public package contains the Ito runtime, never gated weights.
         ito=plugin/"ito"
-        assert (ito/"ito-speak").is_file() and (ito/"phonemize.sh").is_file()
+        assert (ito/"ito-speak").is_file() and not (ito/"phonemize.sh").exists()
+        def tokens(text, mode="text"):
+            raw=subprocess.check_output([args.qemu,str(ito/"ito-speak"),"--inspect",text,"--format",mode],
+                                        text=True,timeout=10)
+            return [list(map(int,part.split(","))) for part in raw.splitlines()]
+        assert tokens("This is a test.") == [[0,81,102,61,16,102,68,16,70,16,62,156,86,61,62,16,4]]
+        assert tokens("red.") == tokens("ɹˈɛd .","ipa16") != tokens("read.")
+        assert tokens("to record.")[0][4:] == tokens("ɹᵻkˈɔːɹd .","ipa")[0][1:]
+        assert tokens("record.") != tokens("ɹᵻkˈɔːɹd .","ipa")
+        parts=tokens("reader "*350+"Goodbye.")
+        assert len(parts)>2 and all(1<len(ids)<=400 and ids[0]==0 for ids in parts)
+        end=tokens("Goodbye.")[0][1:]
+        assert parts[-1][-len(end):]==end
+        print("Ito ARM pronunciation, stress, word isolation and long-text checks passed")
         assert not list(ito.glob("ito_*esp32s3*.bin")), "Public package must not contain gated voice files"
         missing=subprocess.run([args.qemu,str(ito/"ito-speak"),"--data",str(root/"missing-voice.bin"),
             "--input",str(root/"none.txt"),"--output",str(root/"none.wav")],capture_output=True,text=True,timeout=10)

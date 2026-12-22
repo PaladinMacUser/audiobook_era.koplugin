@@ -492,7 +492,7 @@ function TTSEngine:detectBackend()
         local ito_model=io.open(plugin_dir.."/ito/ito_female_esp32s3.bin","rb")
         local ito_ready=ito_model and ito_model:seek("end")==3806656
         if ito_model then ito_model:close() end
-        if ito_ready and found_espeak and fileAccessible(plugin_dir.."/ito/phonemize.sh") and ensureBinary(ito_bin) and binaryRunsOnHost(ito_bin) then self.ito_bin=ito_bin end
+        if ito_ready and ensureBinary(ito_bin) and binaryRunsOnHost(ito_bin) then self.ito_bin=ito_bin end
 
         -- RHVoice is an optional addition. Detect its runtime without
         -- changing the current/default engine or any saved voice choice.
@@ -768,7 +768,7 @@ Synthesize text and return timing metadata.
 @param callback function Callback when synthesis is complete
 @return boolean Success
 --]]
-function TTSEngine:synthesize(text, callback)
+function TTSEngine:synthesize(text, callback, word_context)
     self.synthesis_generation = (self.synthesis_generation or 0) + 1
     local generation=self.synthesis_generation
     local original_callback=callback
@@ -812,7 +812,7 @@ function TTSEngine:synthesize(text, callback)
         return true
     end
     logger.dbg("TTSEngine: Starting synthesis with backend:", self.backend)
-    return self:synthesizeCommand(text, callback)
+    return self:synthesizeCommand(text, callback, word_context)
 end
 
 --[[--
@@ -1016,6 +1016,7 @@ function TTSEngine:getRHVoiceOptions()
     local options=dofile(_utils_dir.."rhvoicesettings.lua").options(self.plugin,self.rhvoice_voice_override)
     if self.backend=="ito" then
         options.voice="ItoFemale";options.pitch=1;options.comma=0
+        options.precise=self.plugin and self.plugin:getSetting("ito_high_precision",false) or false
     end
     return options
 end
@@ -1039,17 +1040,21 @@ function TTSEngine:_getRHVoiceClient()
     return client
 end
 
-function TTSEngine:_requestRHVoice(text,audio_file,current,callback)
+function TTSEngine:_requestRHVoice(text,audio_file,current,callback,word_context)
     local client=self:_getRHVoiceClient()
     if not client then callback(false,"Cannot create the resident speech session");return nil end
     local Settings=dofile(_utils_dir.."rhvoicesettings.lua")
     local options=self:getRHVoiceOptions()
     local lead=self:supportsPocketBookSpeaker() and self:getPocketBookAudioDevice()=="era-speaker" and 350 or 0
     options.label=self.backend=="ito" and "Ito" or "RHVoice"
-    options.format=self.backend=="ito" and "text" or "ssml"
     local prepared
-    if self.backend=="ito" then prepared=dofile(_utils_dir.."itosettings.lua").prepare(text,options)
-    else prepared=Settings.ssml(text,options,self.rate) end
+    if self.backend=="ito" then
+        local Ito=dofile(_utils_dir.."itosettings.lua")
+        prepared,options.format=Ito.request(text,options,word_context)
+    else
+        options.format="ssml"
+        prepared=Settings.ssml(text,options,self.rate)
+    end
     local job=client:request(prepared,audio_file,self.rate or 1,self.volume or 1,lead,current,
         function(ok,reason)
             if not current() then return end
@@ -1067,7 +1072,7 @@ function TTSEngine:_adoptRHVoice(text,file,lead)
     self:generateTimingEstimates(text)
 end
 
-function TTSEngine:_synthesizeRHVoice(text,audio_file,callback)
+function TTSEngine:_synthesizeRHVoice(text,audio_file,callback,word_context)
     local generation=self.synthesis_generation
     local function current() return self.synthesis_generation==generation end
     local function complete(ok,reason,lead,file)
@@ -1078,7 +1083,7 @@ function TTSEngine:_synthesizeRHVoice(text,audio_file,callback)
         if callback then callback(ok,ok and self.timing_data or nil) end
     end
     local slot=self._rhvoice_slot
-    if slot and slot.signature==self:_rhvoiceSignature(text) then
+    if not word_context and slot and slot.signature==self:_rhvoiceSignature(text) then
         if slot.state=="ready" then
             self._rhvoice_slot=nil;complete(true,nil,slot.lead,slot.file)
         elseif slot.state=="pending" then
@@ -1092,7 +1097,7 @@ function TTSEngine:_synthesizeRHVoice(text,audio_file,callback)
     end
     self:_cancelRHVoicePrefetch()
     if self._rhvoice_pending then self._rhvoice_pending:cancel() end
-    self._rhvoice_pending=self:_requestRHVoice(text,audio_file,current,complete)
+    self._rhvoice_pending=self:_requestRHVoice(text,audio_file,current,complete,word_context)
     return nil
 end
 
@@ -1319,7 +1324,7 @@ Synthesize using command-line TTS.
 @param callback function Callback when synthesis is complete
 @return boolean Success
 --]]
-function TTSEngine:synthesizeCommand(text, callback)
+function TTSEngine:synthesizeCommand(text, callback, word_context)
     -- Use Android cache dir when running on Android (no /tmp); otherwise /tmp
     local temp_dir = self._android_tts and self._android_tts:getTempDir() or "/tmp"
     self.file_counter = (self.file_counter or 0) + 1
@@ -1333,7 +1338,7 @@ function TTSEngine:synthesizeCommand(text, callback)
     if self.voice and self.voice:match("^mb%-") then
         max_text_len = 300
     end
-    if #text > max_text_len then
+    if self.backend ~= "ito" and #text > max_text_len then
         text = text:sub(1, max_text_len)
         logger.dbg("TTSEngine: Truncated text to", max_text_len, "chars")
     end
@@ -1486,7 +1491,7 @@ function TTSEngine:synthesizeCommand(text, callback)
         -- Platform-native TTS via user-supplied helper binary/script.
         return self:_synthesizeNative(text, audio_file, callback)
     elseif self.backend == self.BACKENDS.RHVOICE or self.backend=="ito" then
-        return self:_synthesizeRHVoice(text,audio_file,callback)
+        return self:_synthesizeRHVoice(text,audio_file,callback,word_context)
     end
     if not cmd then
         logger.err("TTSEngine: Cannot create command for backend:", self.backend)

@@ -6,7 +6,7 @@ import subprocess
 import tarfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-REVISION='118a238b3fbb754d3364c52a167f11b9142ca6a2'
+REVISION='d7c27659dbc5ace2f338b18e0db5fb88fd8ba838'
 def run(*args): subprocess.run([str(a) for a in args],check=True)
 def build(source,output,cc,cxx,cmake,jobs):
     if not (source/'.git').exists():
@@ -28,8 +28,8 @@ def build(source,output,cc,cxx,cmake,jobs):
     for name in ('LICENSE-WEIGHTS','TERMS.md'): shutil.copyfile(source/'models'/name,output/name)
     (output/'SOURCE-REVISION').write_text(REVISION+'\n')
     with tarfile.open(output/'corresponding-source.tar.gz','w:gz') as archive:
-        for name in ('esp32/engine','LICENSE','NOTICE','models/TERMS.md','models/LICENSE-WEIGHTS'):
-            archive.add(source/name,'source/ito/'+name)
+        for name in ('esp32/engine','esp32/frontend','esp32/FRONTEND.md','LICENSE','NOTICE','models/TERMS.md','models/LICENSE-WEIGHTS'):
+            archive.add(source/name,'source/ito/'+name,filter=lambda f: None if '/build/' in f.name or f.name.endswith('/build') else f)
         archive.add(ROOT/'ito','source/era/ito')
         for name in ('sonic.c','sonic.h','LICENSE'): archive.add(ROOT/'tempo'/name,'source/era/tempo/'+name)
         archive.add(Path(__file__),'source/era/tools/build-ito.py')

@@ -230,8 +230,9 @@ function Audiobook:_registerHighlightButtons()
                 text = _("Read word"),
                 callback = function()
                     local text = this.selected_text and this.selected_text.text
+                    local context = self:_wordContext(this, text)
                     this:onClose()
-                    UIManager:scheduleIn(0.3, function() self:readSelectedWord(text) end)
+                    UIManager:scheduleIn(0.3, function() self:readSelectedWord(text, context) end)
                 end,
             }
         end)
@@ -279,7 +280,8 @@ function Audiobook:_registerDictButtons()
         end,
         callback = function(popup)
             local WordReader = dofile(PLUGIN_PATH .. "wordreader.lua")
-            plugin:readSelectedWord(WordReader.dictionaryText(popup))
+            local text = WordReader.dictionaryText(popup)
+            plugin:readSelectedWord(text, plugin:_wordContext(popup.highlight, text))
         end,
     })
 
@@ -1314,7 +1316,8 @@ function Audiobook:onDictButtonsReady(dict_popup, buttons)
         id = "audiobook_read_word", text = _("Read word"), font_bold = false,
         callback = function()
             local WordReader = dofile(PLUGIN_PATH .. "wordreader.lua")
-            plugin:readSelectedWord(WordReader.dictionaryText(dict_popup))
+            local text = WordReader.dictionaryText(dict_popup)
+            plugin:readSelectedWord(text, plugin:_wordContext(dict_popup.highlight, text))
         end,
     }})
 
@@ -1367,7 +1370,22 @@ function Audiobook:onDictButtonsReady(dict_popup, buttons)
     }})
 end
 
-function Audiobook:readSelectedWord(text)
+-- Snapshot a small amount of context before KOReader closes the selection.
+-- Only ambiguous words need document access. Never send context to the player.
+function Audiobook:_wordContext(highlight, text)
+    if not self.tts_engine or self.tts_engine.backend ~= "ito" or not highlight
+            or not highlight.getSelectedWordContext or type(text) ~= "string"
+            or not text:match("^%s*%S+%s*$") or not self:getSetting("rhvoice_natural_english",true) then return end
+    local Ito = dofile(PLUGIN_PATH.."itosettings.lua")
+    if not Ito.needsContext(text) then return end
+    local ok, before, after = pcall(highlight.getSelectedWordContext, highlight, 5)
+    if ok then
+        return {before=type(before)=="string" and before:sub(-160) or "",
+                after=type(after)=="string" and after:sub(1,160) or ""}
+    end
+end
+
+function Audiobook:readSelectedWord(text, context)
     if not self._init_ok then self:_showInitError(); return end
     if not self.word_reader or not self.word_reader.selectedWord(text) then return end
     if not self:_audioOutputReady() then return end
@@ -1379,7 +1397,7 @@ function Audiobook:readSelectedWord(text)
             and self._speech_engine.volume == self.tts_engine.volume then return end
     self:stopReadAlong()
     self:_configureSpeechTools(self.tts_engine.backend,rate)
-    self.word_reader:read(text)
+    self.word_reader:read(text, context)
 end
 
 function Audiobook:_ensureSpeechTools()
@@ -1417,6 +1435,8 @@ function Audiobook:previewVoice(backend,is_test,rhvoice_voice)
     local text=is_test and "Hello. This is the PocketBook speaker test. One, two, three."
         or (self._speech_engine.backend=="rhvoice"
             and "Dr. Morgan said, “Don’t rush. This is a ﬁne day to read.”"
+            or self._speech_engine.backend=="ito"
+            and "By 3:05 p.m. she had read the record. Now she wants to record her own story."
             or "Hello. This is a sample of this English reading voice.")
     UIManager:show(InfoMessage:new{text=is_test and _("Audio test: listen for the spoken sentence.")
         or _("Playing a voice sample. Your selected reading engine is unchanged."),timeout=2})
