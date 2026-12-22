@@ -61,7 +61,9 @@ local script_file=assert(real_open("/tmp/piper_server_1.sh","r"))
 local script=script_file:read("*a");script_file:close()
 check(script:find("wav-tempo' --speed 0.500 \"$wav_path\"",1,true), "resident synthesis converts before publishing the done marker")
 check(script:find('rm -f "$wav_path" "${wav_path}.timing"',1,true), "resident conversion failure cannot play unconverted audio")
-check(original_execute("/bin/sh -n /tmp/piper_server_1.sh")==0, "generated resident server shell script is valid")
+-- LuaJIT with Lua 5.2 compatibility reports true on success instead of 0.
+local status = original_execute("/bin/sh -n /tmp/piper_server_1.sh")
+check(status == 0 or status == true, "generated resident server shell script is valid")
 os.remove("/tmp/piper_server_1.sh")
 os.execute=original_execute
 ui.scheduled={}

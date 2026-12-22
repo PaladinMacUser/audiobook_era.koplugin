@@ -33,7 +33,9 @@ local checks=0
 local function check(v,msg) checks=checks+1;assert(v,msg) end
 local binary=os.tmpname();os.remove(binary)
 local f=assert(io.open('dev/fixtures/rhvoice_worker.py','rb'));local script=f:read('*a');f:close()
-f=assert(io.open(binary,'wb'));f:write(script);f:close();assert(os.execute('chmod 700 '..binary)==0)
+f=assert(io.open(binary,'wb'));f:write(script);f:close()
+local chmod_status = os.execute('chmod 700 '..binary)
+assert(chmod_status == 0 or chmod_status == true)
 local c=assert(Client:new{binary=binary,idle_seconds=1})
 local reloaded=assert(dofile('rhvoiceclient.lua'):new{binary=binary})
 check(c.directory~=reloaded.directory,'reloading module in the same second cannot reuse session directory')
