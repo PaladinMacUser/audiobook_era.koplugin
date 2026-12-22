@@ -1372,8 +1372,11 @@ function Audiobook:readSelectedWord(text)
     if not self.word_reader or not self.word_reader.selectedWord(text) then return end
     if not self:_audioOutputReady() then return end
     local rate=self:getSetting("word_speech_rate",0.75)
-    local desired=setmetatable({rate=rate},{__index=self.tts_engine})
-    if self:getSetting("word_cache_enabled",true) and self.word_reader:wouldCoalesce(text,desired) then return end
+    -- Ignore duplicate taps only while the same pronunciation is being generated.
+    if self.word_reader:isPending(text) and self._speech_engine
+            and self._speech_engine.backend == self.tts_engine.backend
+            and self._speech_engine.rate == rate
+            and self._speech_engine.volume == self.tts_engine.volume then return end
     self:stopReadAlong()
     self:_configureSpeechTools(self.tts_engine.backend,rate)
     self.word_reader:read(text)
@@ -1384,12 +1387,6 @@ function Audiobook:_ensureSpeechTools()
     local Engine=getmetatable(self.tts_engine) or dofile(PLUGIN_PATH.."ttsengine.lua")
     self._speech_engine=Engine:new{plugin=self,plugin_dir=self.tts_engine.plugin_dir}
     self.word_reader.engine=self._speech_engine
-    local ok,cache=pcall(function()
-        local DataStorage=require("datastorage")
-        return dofile(PLUGIN_PATH.."wordcache.lua"):new{
-            directory=DataStorage:getDataDir().."/cache/audiobook-words"}
-    end)
-    if ok then self._word_cache=cache end
 end
 
 function Audiobook:_configureSpeechTools(backend,rate)
@@ -1402,7 +1399,6 @@ function Audiobook:_configureSpeechTools(backend,rate)
     if backend==e.BACKENDS.PIPER and reading.piper_model then e:setPiperModel(reading.piper_model) end
     e:setPiperSpeaker(reading.piper_speaker or 0)
     e:setSanottsVoice(reading.sanotts_voice_name or self:getSetting("sanotts_voice","kristin"))
-    self.word_reader.cache=self:getSetting("word_cache_enabled",true) and self._word_cache or nil
 end
 
 function Audiobook:repeatLastWord()
@@ -1432,12 +1428,6 @@ end
 function Audiobook:showAudioDiagnostics()
     local Diagnostics=dofile(PLUGIN_PATH.."speechdiagnostics.lua")
     UIManager:show(InfoMessage:new{text=Diagnostics.describe(self,self.tts_engine)})
-end
-
-function Audiobook:clearWordCache()
-    if not self._word_cache and self.tts_engine then self:_ensureSpeechTools() end
-    if self._word_cache then self._word_cache:clear() end
-    UIManager:show(InfoMessage:new{text=_("Pronunciation cache cleared."),timeout=2})
 end
 
 function Audiobook:_shutdownSpeechTools()

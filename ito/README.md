@@ -33,7 +33,7 @@ Python is used during synthesis on the Era.
   are not offered for Ito. Sentence and paragraph pauses are shared with RHVoice.
 - Single-word speech, previews and continuous reading use the established Era
   clip player and a 350 ms leading guard. The unreliable keep-open PCM mode is
-  never used for Ito. One-sentence prefetch and the pronunciation cache work.
+  never used for Ito. Continuous reading can prefetch one sentence.
 - A synthesis failure is reported and retained in diagnostics. It does not
   substitute eSpeak speech or silently skip the failed sentence.
 

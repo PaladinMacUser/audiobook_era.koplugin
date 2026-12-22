@@ -36,10 +36,6 @@ function Diagnostics.describe(plugin,engine)
     end
     if plugin._last_audio_engine then lines[#lines+1]="Last audio request: "..plugin._last_audio_engine end
     if plugin._audio_test_status then lines[#lines+1]="Audio test: "..plugin._audio_test_status end
-    local reader=plugin.word_reader
-    if reader and reader.cache then local s=reader.cache:stats()
-        lines[#lines+1]=string.format("Word cache: %d clips, %.1f MB; hits %d, misses %d",s.count,s.bytes/1048576,s.hits,s.misses)
-    end
     local f=plugin:getSetting("last_audio_failure",nil)
     lines[#lines+1]=""
     lines[#lines+1]=type(f)=="table" and string.format("Latest failure (%s)\n%s / %s / %s\n%s",

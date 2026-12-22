@@ -21,7 +21,7 @@ local function seed(fn,name,value)
 end
 seed(Plugin.previewVoice,'UIManager',ui);seed(Plugin.previewVoice,'InfoMessage',Info)
 seed(Plugin._ensureSpeechTools,'PLUGIN_PATH','./')
-local settings={speech_rate=.5,word_speech_rate=.75,tts_backend='rhvoice'}
+local settings={word_cache_enabled=true,speech_rate=.5,word_speech_rate=.75,tts_backend='rhvoice'}
 local flushes,stops,kills,shutdowns=0,0,0,0
 local plugin=setmetatable({_init_ok=true,settings={flush=function() flushes=flushes+1 end}},{__index=Plugin})
 function plugin:getSetting(k,d) if settings[k]~=nil then return settings[k] end;return d end
@@ -36,7 +36,8 @@ for method,field in pairs({setBackend='backend',setRate='rate',setVolume='volume
 end
 function aux:stop() end
 function aux:forceKillAll() kills=kills+1 end
-function aux:synthesize(text,callback) self.text=text;self.callback=callback;return nil end
+local syntheses=0
+function aux:synthesize(text,callback) syntheses=syntheses+1;self.text=text;self.callback=callback;return nil end
 function aux:play(_,complete,fail) self.complete=complete;self.fail=fail;return true end
 function aux:getPocketBookAudioDevice() return 'era-speaker' end
 plugin._speech_engine=aux
@@ -48,13 +49,10 @@ check(aux.text=='reader' and aux.rate==.75,'selected word uses pronunciation spe
 check(plugin.tts_engine.rate==.5 and settings.speech_rate==.5,'pronunciation does not change reading speed')
 aux.callback(true);aux.complete()
 plugin:repeatLastWord();check(aux.text=='reader' and aux.rate==.75,'repeat uses pronunciation setup')
-local coalesce=plugin.word_reader.wouldCoalesce
-plugin.word_reader.wouldCoalesce=function(_,text,target)
-    return text=='reader' and target.rate==.75 and target.backend=='rhvoice'
-end
+check(syntheses==2,'the same word is synthesized again even with the legacy cache setting enabled')
 local prior_stops=stops;plugin:readSelectedWord('reader')
-check(stops==prior_stops,'same pending word is coalesced before cancelling active playback')
-plugin.word_reader.wouldCoalesce=coalesce
+check(stops==prior_stops and syntheses==2,'same pending word is coalesced before cancelling active playback')
+check(#Menu.buildPronunciationMenu(plugin)==1,'pronunciation menu offers only speed')
 local rates=Menu.buildPronunciationMenu(plugin)[1].sub_item_table
 rates[2].callback();check(settings.word_speech_rate==.5 and settings.speech_rate==.5,'pronunciation menu stores independent setting')
 rates[3].callback();check(settings.word_speech_rate==.75 and plugin.tts_engine.rate==.5,'word speed can change without changing reading engine')

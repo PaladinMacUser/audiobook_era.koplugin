@@ -613,9 +613,6 @@ function MenuBuilder.buildPronunciationMenu(plugin)
     return {
         {text_func=function() return T(_("Pronunciation speed: %1x"),plugin:getSetting("word_speech_rate",0.75)) end,
             sub_item_table=rates},
-        {text=_("Cache word pronunciations"),checked_func=function() return plugin:getSetting("word_cache_enabled",true) end,
-            callback=function() plugin:toggleSetting("word_cache_enabled",true) end},
-        {text=_("Clear pronunciation cache"),callback=function() plugin:clearWordCache() end},
     }
 end
 

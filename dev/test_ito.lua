@@ -7,7 +7,7 @@ package.loaded['ui/time']={}
 package.loaded['ui/widget/infomessage']={}
 package.loaded['ffi/util']={template=function(s) return s end}
 local E=dofile('ttsengine.lua');local S=dofile('rhvoicesettings.lua');local I=dofile('itosettings.lua')
-local Menu=dofile('menubuilder.lua');local Cache=dofile('wordcache.lua')
+local Menu=dofile('menubuilder.lua')
 local n=0;local function check(v,m)n=n+1;assert(v,m)end
 check(I.prepare('$1,250.75 and 3.05.',S.options(nil))=='1250 dollars and 75 cents and 3 point zero five.','currency, grouped numbers and decimals keep their meaning')
 check(I.prepare('1,000,000 items; 1,25 is punctuation.',S.options(nil))=='1000000 items; 1,25 is punctuation.','large grouped numbers normalize without guessing malformed grouping')
@@ -32,8 +32,8 @@ check(requested.rate==.5 and requested.volume==.25 and requested.lead==350,'sele
 check(requested.options.voice=='ItoFemale' and requested.options.pitch==1,'a saved RHVoice override cannot select the wrong Ito voice')
 local signature=engine:_rhvoiceSignature('reader');engine.volume=.5
 check(signature~=engine:_rhvoiceSignature('reader'),'prefetch identity follows volume')
-local key=Cache.key(engine,'reader');settings.rhvoice_corrections.reader='reed er'
-check(key~=Cache.key(engine,'reader'),'Ito word cache follows pronunciation corrections')
+signature=engine:_rhvoiceSignature('reader');settings.rhvoice_corrections.reader='reed er'
+check(signature~=engine:_rhvoiceSignature('reader'),'Ito prefetch follows pronunciation corrections')
 local selected,preview
 plugin.previewVoice=function(_,id)preview=id end
 engine.espeak_lib_path='test';engine._nativeHelperConfigured=function()return false end;engine.getSntJpStatus=function()return {complete=false}end
@@ -47,4 +47,4 @@ local menu=Menu.buildItoMenu(plugin);menu[2].callback();check(preview=='ito','It
 engine.ito_bin=nil;local absent=true
 for _,row in ipairs(Menu.buildEngineSelectMenu(plugin)) do if row.text=='Ito (offline English neural voice)' then absent=false end end
 check(absent,'missing Ito model/runtime is not offered as a working engine')
-print('ok - '..n..' Ito frontend, engine, preview, settings and pronunciation-cache checks passed')
+print('ok - '..n..' Ito frontend, engine, preview, settings and pronunciation checks passed')

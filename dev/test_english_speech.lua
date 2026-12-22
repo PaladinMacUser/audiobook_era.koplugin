@@ -42,7 +42,7 @@ local disabled=Settings.options({getSetting=function(_,k,d) if k=='rhvoice_natur
 check(disabled.natural==false,'explicit opt-out is respected')
 check(Settings.ssml('ﬁne',disabled):find('ﬁne',1,true),'disabled cleanup preserves synthesis input')
 local enabled=Settings.options(nil)
-check(Settings.signature(enabled)~=Settings.signature(disabled),'cleanup option invalidates prefetched and cached speech')
+check(Settings.signature(enabled)~=Settings.signature(disabled),'cleanup option invalidates prefetched speech')
 local legacy=Parser:new():parseSentences('Dr. Brown left.')
 check(#legacy==2,'other engines retain their existing sentence behavior')
 local text='Dr. Brown found a ﬁne book. “Read it!” Then go.'

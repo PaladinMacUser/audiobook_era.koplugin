@@ -162,4 +162,33 @@ check(e:getPocketBookAudioDevice() ~= "era-speaker", "speakerless PocketBooks ke
 settings.pb_alsa_device = "era-speaker"
 check(not e:findAudioPlayer(), "explicit Era mode cannot open audio on another model")
 io.open, io.popen = real_open, real_popen
+
+-- Use real files and engine cleanup, with playback controlled by this test.
+local clip, failed
+local word_engine = setmetatable({
+    backend = "ito",
+    _piper = {cleanQueue=function() end},
+}, {__index=Engine})
+function word_engine:synthesize(_, ready)
+    clip = os.tmpname()
+    assert(dofile("wavutils.lua").generateSilence(clip, 500, 24000))
+    self.current_audio_file = clip
+    ready(true)
+end
+function word_engine:play(_, complete, fail)
+    self.is_speaking = true
+    self.on_complete_callback = complete
+    failed = fail
+    return true
+end
+local reader = dofile("wordreader.lua"):new{engine=word_engine}
+local lfs = require("lfs")
+for _, action in ipairs({"complete", "stop", "fail"}) do
+    clip = nil
+    check(reader:read("reader") and clip and lfs.attributes(clip), "fresh temporary WAV for " .. action)
+    if action == "complete" then word_engine:onPlaybackComplete()
+    elseif action == "stop" then reader:stop()
+    else failed() end
+    check(not reader.active and not lfs.attributes(clip), "temporary WAV removed on " .. action)
+end
 print("ok - " .. checks .. " PocketBook speaker checks passed (native ABI + engine integration)")

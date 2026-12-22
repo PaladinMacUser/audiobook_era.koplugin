@@ -396,7 +396,6 @@ local function collectPluginInfo(plugin)
             tts_backend = plugin:getSetting("tts_backend", "auto"),
             speech_rate = plugin:getSetting("speech_rate", 1.0),
             word_speech_rate = plugin:getSetting("word_speech_rate", 0.75),
-            word_cache_enabled = plugin:getSetting("word_cache_enabled", true),
             speech_pitch = plugin:getSetting("speech_pitch", 50),
             speech_volume = plugin:getSetting("speech_volume", 1.0),
             highlight_style = plugin:getSetting("highlight_style", "background"),

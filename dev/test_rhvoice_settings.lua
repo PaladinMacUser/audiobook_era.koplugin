@@ -13,7 +13,6 @@ package.loaded['ui/widget/inputdialog']={new=function(_,o)
 end}
 local Settings=dofile('rhvoicesettings.lua')
 local Menu=dofile('menubuilder.lua')
-local Cache=dofile('wordcache.lua')
 local checks=0
 local function check(v,msg) checks=checks+1;assert(v,msg) end
 check(Settings.correct('Dr. Alice saw ALICE and malice.',{['dr.']='doctor',alice='Al iss'})=='doctor Al iss saw Al iss and malice.','corrections match case-insensitive whole words without changing substrings')
@@ -53,13 +52,13 @@ local menu=Menu.buildRHVoiceMenu(plugin);local voices=menu[1].sub_item_table
 check(#voices==8 and voices[1].checked_func(),'all four installed voices have selection and preview rows')
 voices[4].callback();check(preview[1]=='rhvoice' and preview[3]=='Bdl' and settings.rhvoice_voice=='Slt','voice preview passes temporary voice without selecting it')
 voices[5].callback();check(settings.rhvoice_voice=='Clb' and voices[5].checked_func(),'selecting a voice saves the requested profile')
-local key=Cache.key(engine,'reader')
+local key=Settings.signature(engine:getRHVoiceOptions())
 menu[3].sub_item_table[3].callback();check(settings.rhvoice_pitch==.95 and settings.speech_rate==.5,'pitch tuning preserves speed')
-check(Cache.key(engine,'reader')~=key,'pitch change invalidates word cache')
-key=Cache.key(engine,'reader');menu[4].sub_item_table[5].callback()
-check(settings.rhvoice_comma_pause==.25 and Cache.key(engine,'reader')~=key,'comma tuning changes its own setting and pronunciation identity')
-key=Cache.key(engine,'reader');settings.rhvoice_voice='Bdl';check(Cache.key(engine,'reader')~=key,'voice selection invalidates word cache')
-key=Cache.key(engine,'reader');settings.rhvoice_corrections={reader='reeder'};check(Cache.key(engine,'reader')~=key,'correction change invalidates cached pronunciation')
+check(Settings.signature(engine:getRHVoiceOptions())~=key,'pitch change invalidates prefetched speech')
+key=Settings.signature(engine:getRHVoiceOptions());menu[4].sub_item_table[5].callback()
+check(settings.rhvoice_comma_pause==.25 and Settings.signature(engine:getRHVoiceOptions())~=key,'comma tuning changes its own setting and pronunciation identity')
+key=Settings.signature(engine:getRHVoiceOptions());settings.rhvoice_voice='Bdl';check(Settings.signature(engine:getRHVoiceOptions())~=key,'voice selection invalidates prefetched speech')
+key=Settings.signature(engine:getRHVoiceOptions());settings.rhvoice_corrections={reader='reeder'};check(Settings.signature(engine:getRHVoiceOptions())~=key,'correction change invalidates prefetched speech')
 settings.rhvoice_corrections={}
 local correction_menu=Menu.buildRHCorrectionsMenu(plugin);correction_menu[1].callback()
 local dialog=ui.shown[#ui.shown];dialog.input='Dr.';dialog.buttons[1][2].callback()
@@ -75,10 +74,10 @@ check(settings.speech_rate==.5 and settings.word_speech_rate==.5 and settings.rh
 check(settings.rhvoice_voice=='Bdl' and settings.tts_backend=='rhvoice' and settings.pb_alsa_device=='era-speaker','presets retain voice, engine and speaker choice')
 menu[8].callback();check(settings.rhvoice_prefetch==false,'prefetch toggle is available')
 menu[9].callback();check(settings.rhvoice_keep_speaker==true,'persistent speaker toggle is available')
-key=Cache.key(engine,'reader');menu[10].callback()
-check(settings.rhvoice_natural_english==false and Cache.key(engine,'reader')~=key,'natural phrasing toggle invalidates cached pronunciations')
+key=Settings.signature(engine:getRHVoiceOptions());menu[10].callback()
+check(settings.rhvoice_natural_english==false and Settings.signature(engine:getRHVoiceOptions())~=key,'natural phrasing toggle invalidates prefetched speech')
 settings.rhvoice_pitch=99;settings.rhvoice_comma_pause=-5
 check(Settings.options(plugin).pitch==1.15 and Settings.options(plugin).comma==0,'saved prosody settings are clamped')
 local function remove(p) for name in lfs.dir(p) do if name~='.' and name~='..' then local c=p..'/'..name;if lfs.attributes(c,'mode')=='directory' then remove(c) else os.remove(c) end end end;lfs.rmdir(p) end
 remove(root)
-print('ok - '..checks..' English voice, prosody, corrections, presets and cache identity checks passed')
+print('ok - '..checks..' English voice, prosody, corrections, presets and prefetch identity checks passed')

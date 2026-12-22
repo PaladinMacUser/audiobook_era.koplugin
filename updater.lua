@@ -35,7 +35,6 @@ local CRITICAL_FILES = {
     "mediaaligner.lua",
     "ttsengine.lua",
     "wordreader.lua",
-    "wordcache.lua",
     "rhvoiceclient.lua",
     "rhvoicesettings.lua",
     "speechdiagnostics.lua",

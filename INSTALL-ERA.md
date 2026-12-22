@@ -37,7 +37,7 @@ emulation in the development check; actual Era speed needs a device test.
 2. If an older `audiobook.koplugin` or `audiobook_era.koplugin` is installed,
    move it outside the `plugins` folder as a backup. Keep only one installed
    copy of this plugin.
-3. Extract **`audiobook-era-v0.9.1.zip`**. Copy its **`audiobook.koplugin`**
+3. Extract **`audiobook-era-v0.9.2.zip`**. Copy its **`audiobook.koplugin`**
    folder into **`applications/koreader/plugins/`** on the Era's USB drive.
    The device path is `/mnt/ext1/applications/koreader/plugins/audiobook.koplugin/`.
    Do not use GitHub's “Source code” ZIP: it lacks the speech runtime.
@@ -129,8 +129,7 @@ a word/name/abbreviation and how it should be spoken (for example, `Dr.` →
 `doctor`). Matching ignores English letter case, respects word boundaries,
 uses longer phrases first, and does not recursively replace the result.
 Corrections apply to both continuous reading and Read word. Edit or remove an
-entry in the same menu. Changes invalidate affected pronunciation lookups;
-old speech cannot be replayed from a different voice/pitch/correction setup.
+entry in the same menu. The next request uses the new pronunciation.
 
 **Reading presets** explicitly set both reading and word speeds, RHVoice pitch,
 and pauses; they preserve the chosen voice, engine and output. Afterwards,
@@ -163,40 +162,25 @@ Word highlighting uses estimated timing. Long punctuation pauses or spoken
 expansions may reduce its accuracy. These changes do not modify firmware
 or KOReader core files; try previews and a paragraph on the Era after updating.
 
-## Word replay, speed and cache
+## Word pronunciation
 
-Use **Read word** in the dictionary or selection menu. Select the same word
-again to replay its cached pronunciation. **Repeat last word** menu entries
-have been removed.
-The pronunciation speed in that submenu starts at your current reading
-speed on first upgrade and is independent thereafter. Continuous reading
-keeps its own **Voice settings → Speech rate**.
-
-Completed word clips are cached on disk, so repeated words skip synthesis,
-including after a KOReader restart. The speaker still needs its protective
-350 ms lead-in. The cache holds at most **200 clips / 20 MiB**, evicting the
-least recently used clips. Word, engine, voice, speed, volume, output route
-and relevant model settings determine the cache entry; changing them generates
-a new pronunciation. Interrupted or failed clips are not cached. Playback
-uses a copy so stopping cannot delete cached audio.
-
-The cache is under KOReader's data directory, `cache/audiobook-words`.
-**Word pronunciation → Cache word pronunciations** disables caching;
-**Clear pronunciation cache** removes stored clips. Ordinary stop keeps
-RHVoice loaded for the next request; the first clip after idle unload still
-needs model startup.
+Use **Read word** in the dictionary or selection menu. As of version 0.9.2,
+each playback generates fresh speech. The plugin uses a temporary WAV for
+playback and removes it when playback finishes or stops. It ignores any
+pronunciations saved by older versions. The pronunciation speed setting
+remains independent of continuous reading speed.
 
 ## Compare voices and test audio
 
 Open **Voice settings → TTS engine** and tap the **Preview** row immediately
 below an installed engine. The same short English sample plays using your
 reading speed and chosen output. Previews stop current playback and do not
-change the saved reading engine, reading speed or last word for Repeat.
+change the saved reading engine or reading speed.
 
 Open **Tools → Audiobook Read-Along → Audio diagnostics and test → Test
 audio output** for one spoken test sentence. **Audio status and latest
 failure** shows the selected engine, last playback engine, output route,
-player/PCM, resident-worker state, cache counts and test result. Completing
+player/PCM, resident-worker state and test result. Completing
 playback reports that the player finished; listen to confirm the sound.
 **Stop test or preview** cancels it.
 
@@ -272,7 +256,7 @@ Run `LUAJIT=luajit sh dev/run_pocketbook_tests.sh` for the native ABI and engine
 regression tests. These require a host C compiler and LuaJIT, not the reader.
 Run `python3 dev/test_wav_tempo.py` for pitch, duration, word-ending and
 malformed-input checks of the tempo converter.
-Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.9.1.zip` with
+Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.9.2.zip` with
 `qemu-arm` installed to verify the packaged ARM English engine and player.
 
 In 0.8.1, continuous-reading speed and volume changes regenerate the current

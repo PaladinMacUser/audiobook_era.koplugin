@@ -3,6 +3,9 @@
 Offline English read-aloud through the original Era's built-in speaker,
 targeting **U700.6.10.3209** and **KOReader 2026.03**.
 
+Version **0.9.2** removes saved word audio. **Read word** generates a fresh
+pronunciation each time and discards the temporary WAV after playback.
+
 Version **0.9.1** offers volume levels **5%, 10%, 15%, …, 100%** in
 both the Voice settings submenu and the playback TTS settings picker.
 
@@ -13,7 +16,7 @@ separate. Copy your downloaded `ito_female_esp32s3.bin` into
 TTS engine → Ito (offline English neural voice)**. Preview before choosing it.
 See [Ito installation, behavior and source](ito/README.md).
 
-Ito supports Read word, cached pronunciations, previews, continuous reading,
+Ito supports Read word, previews, continuous reading,
 resident model reuse, one-sentence prefetch, speed, volume and mute. It always
 uses the established guarded clip player. The existing reading engine and
 RHVoice voices remain available; selecting Ito is explicit. Runtime speech
@@ -51,7 +54,7 @@ release it; the player also unloads after ten idle seconds. Fresh playback
 retains the 350 ms guard that protects word beginnings. Single-word playback
 and previews use the established guarded clip player.
 
-The earlier word cache, independent pronunciation speed,
+Independent pronunciation speed,
 persistent RHVoice engine, audio test and saved-failure diagnostics remain
 included, together with Kristin, eSpeak, pitch-preserving slow speech,
 speaker routing and highlighting fixes, and the KOReader 2026.03 gesture
