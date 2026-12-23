@@ -6868,6 +6868,7 @@ function TTSEngine:_startProcessWatcher(bt_retry_allowed, skip_on_fail, conv_ret
     -- Real BT connection failures exit in <200ms (no A2DP sink).
     -- Normal audio takes at least 500ms+ (BT negotiation + playback).
     -- Keep this low so short sentences aren't mistaken for failures.
+    local speaker_retried = false
     local BT_EARLY_DEATH_MS = 500
     local engine = self
 
@@ -7060,18 +7061,63 @@ function TTSEngine:_startProcessWatcher(bt_retry_allowed, skip_on_fail, conv_ret
                 if engine._pb_speaker_active and (crashed or not player_stderr
                         or player_stderr:find("wav-play: write error:", 1, true)
                         or not player_stderr:find("PLAYING", 1, true)) then
-                    engine.is_speaking = false
+                    local function failSpeaker(reason)
+                        engine.is_speaking = false
+                        engine.audio_pid = nil
+                        engine.play_generation = (engine.play_generation or 0) + 1
+                        engine._pb_speaker:reset()
+                        logger.err("TTSEngine: Era speaker playback failed:", reason)
+                        engine:recordAudioFailure("Era speaker",reason or "No player status received")
+                        UIManager:show(InfoMessage:new{
+                            text = _("Speaker playback failed. Generate an Audiobook bug report.")
+                                .. "\n\n" .. (reason or "No player status received."):sub(1, 300),
+                            timeout = 10,
+                        })
+                        if engine.on_fail_callback then engine.on_fail_callback() end
+                    end
+                    -- The firmware loopback may disappear after PLAYING. Reopen
+                    -- once, retaining the clip and this watcher's generation.
+                    local pipe_error = not crashed and player_stderr
+                        and player_stderr:find("PLAYING", 1, true)
+                        and (player_stderr:find("wav-play: write error: Streams pipe error", 1, true)
+                          or player_stderr:find("wav-play: write error: Broken pipe", 1, true))
+                    if not pipe_error or speaker_retried or not engine._last_pid_cmd then
+                        failSpeaker(player_stderr)
+                        return
+                    end
+                    speaker_retried = true
                     engine.audio_pid = nil
-                    engine.play_generation = (engine.play_generation or 0) + 1
                     engine._pb_speaker:reset()
-                    logger.err("TTSEngine: Era speaker playback failed:", player_stderr)
-                    engine:recordAudioFailure("Era speaker",player_stderr or "No player status received")
-                    UIManager:show(InfoMessage:new{
-                        text = _("Speaker playback failed. Generate an Audiobook bug report.")
-                            .. "\n\n" .. (player_stderr or "No player status received."):sub(1, 300),
-                        timeout = 10,
-                    })
-                    if engine.on_fail_callback then engine.on_fail_callback() end
+                    logger.warn("TTSEngine: Era speaker pipe interrupted, retrying clip once")
+                    engine:recordAudioFailure("Era speaker", player_stderr)
+                    local function reopen()
+                        if engine.play_generation ~= my_gen or not engine.is_speaking then return end
+                        if engine.is_paused then
+                            UIManager:scheduleIn(0.25, reopen)
+                            return
+                        end
+                        if not engine._pb_speaker_active or engine:getPocketBookAudioDevice() ~= "era-speaker" then
+                            return failSpeaker("Speaker output changed during recovery.")
+                        end
+                        local ok, err = engine._pb_speaker:prepare()
+                        if not ok then return failSpeaker(err) end
+                        -- The launch command appends. Discard the old PLAYING
+                        -- and write error before checking the second attempt.
+                        local status = io.open(engine._gst_status_file, "w")
+                        if not status then return failSpeaker("Cannot reset speaker status.") end
+                        status:close()
+                        local handle = io.popen(engine._last_pid_cmd)
+                        local pid = handle and handle:read("*a") or ""
+                        if handle then handle:close() end
+                        engine.audio_pid = tonumber(pid:match("^(%d+)%s*$"))
+                        if not engine.audio_pid then return failSpeaker("Cannot restart speaker player.") end
+                        launch_time = UIManager:getTime()
+                        engine._audio_launched_at = launch_time
+                        engine._total_pause_ms = 0
+                        engine:startTimingLoop()
+                        UIManager:scheduleIn(0.15, checkProcess)
+                    end
+                    UIManager:scheduleIn(0.5, reopen)
                     return
                 end
 

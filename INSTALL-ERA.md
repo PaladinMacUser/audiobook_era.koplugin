@@ -1,6 +1,6 @@
 # PocketBook Era: English read-aloud through the built-in speaker
 
-## Ito offline neural voice (0.10.0)
+## Ito offline neural voice (0.10.1)
 
 1. Back up your existing `ito_female_esp32s3.bin` before replacing the
    `audiobook.koplugin` folder with the one from the new plugin ZIP.
@@ -41,7 +41,7 @@ emulation in the development check; actual Era speed needs a device test.
 2. If an older `audiobook.koplugin` or `audiobook_era.koplugin` is installed,
    move it outside the `plugins` folder as a backup. Keep only one installed
    copy of this plugin.
-3. Extract **`audiobook-era-v0.10.0.zip`**. Copy its **`audiobook.koplugin`**
+3. Extract **`audiobook-era-v0.10.1.zip`**. Copy its **`audiobook.koplugin`**
    folder into **`applications/koreader/plugins/`** on the Era's USB drive.
    The device path is `/mnt/ext1/applications/koreader/plugins/audiobook.koplugin/`.
    Do not use GitHub's “Source code” ZIP: it lacks the speech runtime.
@@ -260,7 +260,7 @@ Run `LUAJIT=luajit sh dev/run_pocketbook_tests.sh` for the native ABI and engine
 regression tests. These require a host C compiler and LuaJIT, not the reader.
 Run `python3 dev/test_wav_tempo.py` for pitch, duration, word-ending and
 malformed-input checks of the tempo converter.
-Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.10.0.zip` with
+Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.10.1.zip` with
 `qemu-arm` installed to verify the packaged ARM English engine and player.
 
 In 0.8.1, continuous-reading speed and volume changes regenerate the current
