@@ -1,8 +1,9 @@
 # PocketBook Era: English read-aloud through the built-in speaker
 
-## Ito offline neural voice (0.9.0)
+## Ito offline neural voice (0.10.1)
 
-1. Install this plugin ZIP, replacing the previous `audiobook.koplugin` folder.
+1. Back up your existing `ito_female_esp32s3.bin` before replacing the
+   `audiobook.koplugin` folder with the one from the new plugin ZIP.
 2. Copy the **`ito_female_esp32s3.bin`** you downloaded from Hugging Face into
    **`audiobook.koplugin/ito/`**. Keep that exact filename. The gated model is
    separate from the public plugin download; it is 3,806,656 bytes.
@@ -13,17 +14,20 @@
    its separate pronunciation speed. RHVoice remains available in the engine menu.
 
 Ito requires no Wi-Fi or account after the model is copied. It uses its own
-neural waveform generator with the bundled eSpeak phonemizer, keeps its model
+embedded English pronunciation engine and neural model, keeps its model
 loaded between requests, and uses the same guarded speaker clip path as RHVoice.
 Pitch controls apply to RHVoice only. Shared pronunciation corrections and pauses
-are available under **Ito voice and pronunciation**. See [details](ito/README.md).
+are available under **Ito voice and pronunciation**. Leave **Natural English
+phrasing** enabled for context clues such as “had read” and “to record”.
+Try **Preview Ito voice** with **High precision (slower)** off and on.
+The faster mode is the default. See [details](ito/README.md).
 
 
 Target: **original Era (PB700), firmware U700.6.10.3209, KOReader 2026.03**.
 Version **0.8.1** adds SLT/BDL/CLB/Alan English voices, per-voice previews,
 one-sentence RHVoice lookahead, a persistent Era speaker stream, gentle pitch,
 separate punctuation pauses, pronunciation corrections, and reading presets.
-It retains word caching, independent word speed/repeat, diagnostics and the
+It includes independent word speed, diagnostics and the
 KOReader 2026.03 Preview crash fix. Saved engine, voice, speed and output
 choices remain selected; the default RHVoice voice remains SLT.
 
@@ -37,7 +41,7 @@ emulation in the development check; actual Era speed needs a device test.
 2. If an older `audiobook.koplugin` or `audiobook_era.koplugin` is installed,
    move it outside the `plugins` folder as a backup. Keep only one installed
    copy of this plugin.
-3. Extract **`audiobook-era-v0.9.2.zip`**. Copy its **`audiobook.koplugin`**
+3. Extract **`audiobook-era-v0.10.1.zip`**. Copy its **`audiobook.koplugin`**
    folder into **`applications/koreader/plugins/`** on the Era's USB drive.
    The device path is `/mnt/ext1/applications/koreader/plugins/audiobook.koplugin/`.
    Do not use GitHub's “Source code” ZIP: it lacks the speech runtime.
@@ -173,7 +177,7 @@ remains independent of continuous reading speed.
 ## Compare voices and test audio
 
 Open **Voice settings → TTS engine** and tap the **Preview** row immediately
-below an installed engine. The same short English sample plays using your
+below an installed engine. A short English sample plays using your
 reading speed and chosen output. Previews stop current playback and do not
 change the saved reading engine or reading speed.
 
@@ -256,7 +260,7 @@ Run `LUAJIT=luajit sh dev/run_pocketbook_tests.sh` for the native ABI and engine
 regression tests. These require a host C compiler and LuaJIT, not the reader.
 Run `python3 dev/test_wav_tempo.py` for pitch, duration, word-ending and
 malformed-input checks of the tempo converter.
-Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.9.2.zip` with
+Run `python3 dev/smoke-era-runtime.py dist/audiobook-era-v0.10.1.zip` with
 `qemu-arm` installed to verify the packaged ARM English engine and player.
 
 In 0.8.1, continuous-reading speed and volume changes regenerate the current

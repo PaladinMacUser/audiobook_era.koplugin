@@ -34,12 +34,12 @@ function WordReader:isPending(text)
     return self.pending_word ~= nil and self.pending_word == self.selectedWord(text)
 end
 
-function WordReader:read(text)
+function WordReader:read(text, context)
     local word = self.selectedWord(text)
     if not word then return false end
     if self:isPending(word) then return true end
     self.last_word = word
-    return self:_speak(word, nil, word)
+    return self:_speak(word, nil, word, context or {})
 end
 
 function WordReader:repeatLast()
@@ -51,7 +51,7 @@ function WordReader:preview(text,on_done)
     return self:_speak(text, on_done)
 end
 
-function WordReader:_speak(text, on_done, pending_word)
+function WordReader:_speak(text, on_done, pending_word, context)
     self:stop()
     self.generation = self.generation + 1
     self._on_done=on_done
@@ -84,7 +84,7 @@ function WordReader:_speak(text, on_done, pending_word)
             end
             finish(false)
         end
-    end)
+    end, context)
     if result == false then started = false; finish(false) end
     return started
 end

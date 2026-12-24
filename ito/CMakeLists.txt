@@ -13,3 +13,18 @@ add_executable(ito-speak cli.cpp)
 target_compile_options(ito-speak PRIVATE -O2)
 target_link_options(ito-speak PRIVATE -static -s)
 target_link_libraries(ito-speak PRIVATE ito-core m)
+
+# Ito's reference English front end runs inside the single-threaded worker.
+# Embed just the public pronunciation data, never the separately supplied voice.
+set(FE ${ITO_SOURCE}/esp32/frontend)
+set(ES ${FE}/espeak)
+file(GLOB ES_SOURCES CONFIGURE_DEPENDS ${ES}/src/*.c ${ES}/ucd/*.c)
+add_library(ito-english STATIC ${FE}/ito_frontend.c ${ES_SOURCES})
+target_include_directories(ito-english PUBLIC ${FE} PRIVATE
+    ${ES}/src ${ES}/include ${ES}/include/compat ${ES}/ucd/include)
+target_compile_options(ito-english PRIVATE -O2)
+file(READ "${FE}/data/espeak_en_us.bin" DICT HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," DICT "${DICT}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/english.inc" "${DICT}\n")
+target_include_directories(ito-speak PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(ito-speak PRIVATE ito-english m)

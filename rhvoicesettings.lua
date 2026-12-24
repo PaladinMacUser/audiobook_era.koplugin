@@ -83,7 +83,7 @@ function Settings.ssml(text,options)
     out[#out+1]="</speak>";return table.concat(out)
 end
 function Settings.signature(options)
-    local fields={options.voice,tostring(options.pitch),tostring(options.comma),tostring(options.natural~=false)}
+    local fields={options.voice,tostring(options.pitch),tostring(options.comma),tostring(options.natural~=false),tostring(options.precise==true)}
     local keys={};for k,v in pairs(type(options.corrections)=="table" and options.corrections or {}) do
         if type(k)=="string" and type(v)=="string" then keys[#keys+1]=k end
     end

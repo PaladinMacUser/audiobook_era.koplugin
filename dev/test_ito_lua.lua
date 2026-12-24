@@ -18,7 +18,7 @@ package.loaded['ui/uimanager']=ui
 package.loaded['ui/time']={to_s=function(s) return s end}
 local Client=dofile('rhvoiceclient.lua')
 local c=assert(Client:new{binary=arg[1],launch_prefix="'"..arg[2].."' ",
-    arguments={'--data',arg[3],'--phonemizer',arg[4]},idle_seconds=2})
+    arguments={'--data',arg[3]},idle_seconds=2})
 local file=c.directory..'/delivered.wav'
 local result,reason
 local function request(rate,volume)

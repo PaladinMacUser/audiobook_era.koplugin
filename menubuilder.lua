@@ -2636,6 +2636,10 @@ function MenuBuilder.buildItoMenu(plugin)
             if menu then menu:closeMenu() end
             plugin:previewVoice("ito")
         end},
+        {text=_("High precision (slower)"),
+            help_text=_("Use 16-bit intermediate calculations for Ito. This takes more time and battery. Compare the preview at your usual speed."),
+            checked_func=function() return plugin:getSetting("ito_high_precision",false) end,
+            callback=function() plugin:stopReadAlong();plugin:toggleSetting("ito_high_precision",false) end},
         tuning[5],tuning[6],tuning[10],
         {text=_("Pronunciation corrections"),sub_item_table_func=function() return MenuBuilder.buildRHCorrectionsMenu(plugin) end},
         {text=_("Pre-synthesize next sentence"),checked_func=function() return plugin:getSetting("rhvoice_prefetch",true) end,

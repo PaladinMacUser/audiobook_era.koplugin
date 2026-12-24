@@ -3,6 +3,16 @@
 Offline English read-aloud through the original Era's built-in speaker,
 targeting **U700.6.10.3209** and **KOReader 2026.03**.
 
+Version **0.10.1** retries an interrupted Era speaker clip once after a
+pipe write error. The clip restarts from the beginning, so some speech may
+repeat. Stop cancels the retry. No extra WAV is saved.
+
+Version **0.10.0** uses Ito’s embedded American English pronunciation engine.
+**Read word** can use nearby words to choose a pronunciation for words like
+*read* and *record*. Only the selection is spoken. Try **Voice settings →
+Ito voice and pronunciation → Preview Ito voice** with **High precision
+(slower)** off and on. Keep your existing model file when upgrading.
+
 Version **0.9.2** removes saved word audio. **Read word** generates a fresh
 pronunciation each time and discards the temporary WAV after playback.
 

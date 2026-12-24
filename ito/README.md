@@ -1,7 +1,7 @@
 # Ito: offline English neural speech for the original PocketBook Era
 
 Select **Ito (offline English neural voice)** in **Voice settings → TTS engine**.
-The female English model is an optional addition. RHVoice and the saved reading
+Save a copy of the female English model before upgrading. RHVoice and the saved reading
 engine remain available. The separate gated weights must be copied once into:
 
 ```
@@ -18,16 +18,22 @@ Python is used during synthesis on the Era.
 
 - One resident private worker retains the model, unloads after 120 idle seconds,
   and shuts down on book close, suspend or exit. Requests can be cancelled.
-- The bundled eSpeak NG provides English phonemes, not the audible voice. Ito's
-  neural model generates the waveform from the StyleTTS 2 phoneme vocabulary.
-- Pronunciation corrections and ebook cleanup run on a synthesis copy. Common
-  titles, decimal numbers and dollar amounts are normalized before punctuation
-  is restored to the phoneme stream. Quotes follow upstream Ito's convention.
-- English word/phoneme separation approximates upstream's documented fallback
-  tokenizer; Python, NLTK downloads and serial hardware are unnecessary.
-- At most 400 tokens enter the model per chunk. Long input splits at phoneme-word
-  boundaries and continues through the final word instead of truncating silently.
-  One pathological word longer than the model window fails explicitly.
+- Ito’s reference English frontend runs inside the worker. It uses embedded
+  eSpeak NG American English data to choose phonemes and stress. The same
+  female neural model generates the sound in both precision modes.
+- Under **Voice settings → Ito voice and pronunciation**, compare **Preview
+  Ito voice** with **High precision (slower)** off and on. This switches from
+  8-bit to 16-bit intermediate calculations. The extra computation may cost
+  battery life. Both modes produce 24 kHz audio.
+- With **Natural English phrasing** enabled, the plugin expands titles,
+  initials, times and abbreviations. It also checks nearby text for cues like
+  “had read”, “lead pipe” and “wind the clock”. For **Read word**, KOReader
+  can provide context for additional words like “a record” vs “to record”.
+  Only the selected word plays. A final punctuation token helps the last
+  sound finish. If context is missing or unclear, Ito reads the isolated word.
+  These rules can guess wrong. Saved pronunciation corrections take priority.
+- Input up to 16 KiB splits at whitespace when it exceeds 400 tokens.
+  A single word longer than the model window fails explicitly.
 - Speech rate uses Sonic's pitch-preserving algorithm on native-duration audio;
   volume uses PCM attenuation, including true mute. Unsupported pitch controls
   are not offered for Ito. Sentence and paragraph pauses are shared with RHVoice.
@@ -39,7 +45,7 @@ Python is used during synthesis on the Era.
 
 ## Source and licensing
 
-Runtime source: https://github.com/lokutor-ai/ito/tree/118a238b3fbb754d3364c52a167f11b9142ca6a2
+Runtime source: https://github.com/lokutor-ai/ito/tree/d7c27659dbc5ace2f338b18e0db5fb88fd8ba838
 The portable `itofs.c`/`itofs.h` core is GPLv3. The adapter is GPL-3.0-or-later;
 Sonic is Apache-2.0; StyleTTS 2's phoneme symbol table is MIT. The build copies
 upstream LICENSE and NOTICE, and includes corresponding source and its recipe.
@@ -54,7 +60,7 @@ Verification with a locally provided model:
 
 ```
 LUAJIT=luajit python3 dev/test_ito_runtime.py --binary /path/to/ito-speak \
-  --model /path/to/ito_female_esp32s3.bin --phonemizer /path/to/phonemize.sh \
+  --model /path/to/ito_female_esp32s3.bin \
   --qemu qemu-arm
 ```
 

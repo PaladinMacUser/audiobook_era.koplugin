@@ -6,13 +6,13 @@ from pathlib import Path
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary',required=True);p.add_argument('--model',required=True)
-    p.add_argument('--phonemizer',required=True);p.add_argument('--qemu')
+    p.add_argument('--qemu')
     a=p.parse_args()
     prefix=[a.qemu] if a.qemu else []
     checks=0
     with tempfile.TemporaryDirectory(prefix='ito-check-') as directory:
         root=Path(directory);endpoint=root/'worker.sock';ready=Path(str(endpoint)+'.ready')
-        command=prefix+[a.binary,'--daemon',str(endpoint),'--data',a.model,'--phonemizer',a.phonemizer,'--idle-seconds','2']
+        command=prefix+[a.binary,'--daemon',str(endpoint),'--data',a.model,'--idle-seconds','2']
         def wait(predicate,seconds=45):
             until=time.monotonic()+seconds
             while not predicate():
@@ -23,10 +23,10 @@ def main():
             worker=subprocess.Popen(command,stdout=log,stderr=log)
             try:
                 wait(ready.exists);pid=worker.pid
-                def request(index,text='Hello, world!',speed=1,volume=1,voice='ItoFemale'):
+                def request(index,text='Hello, world!',speed=1,volume=1,voice='ItoFemale',mode='text'):
                     src=root/f'{index}.txt';src.write_text(text)
                     dest=root/f'{index}.wav';job=root/f'{index}.req'
-                    job.write_text(f'{src}\n{dest}\n{speed}\n{volume}\n350\n{voice}\n1\ntext\n')
+                    job.write_text(f'{src}\n{dest}\n{speed}\n{volume}\n350\n{voice}\n1\n{mode}\n')
                     sender.sendto(str(job).encode(),str(endpoint));return job,dest
                 def finish(job):
                     done=Path(str(job)+'.done');wait(done.exists)
@@ -56,6 +56,22 @@ def main():
                 normalized=subprocess.check_output([lua,'-e',script],text=True)
                 assert '1250 dollars and 75 cents' in normalized and 'fine' in normalized
                 job,audio=request(8,normalized);assert finish(job)=='OK';checks+=1
+                # Compare the selected-word IPA path against a known spoken equivalent.
+                clips={}
+                for idx,(word,mode) in enumerate([('red.','text'),('ɹˈɛd .','ipa'),('read.','text'),
+                        ('ɹˈɛd .','ipa16'),('red.','text16'),('red.','text'),('cat.','text')],10):
+                    job,audio=request(idx,word,mode=mode)
+                    assert finish(job)=='OK'
+                    with wave.open(str(audio)) as w:
+                        assert w.readframes(8400)==bytes(16800)
+                        pcm=array.array('h',w.readframes(w.getnframes()))
+                    assert max(map(abs,pcm))>1000 and sum(x*x for x in pcm[-1200:])/1200 < 100**2
+                    clips[idx]=pcm
+                assert clips[10]==clips[11]==clips[15] and clips[10]!=clips[12]
+                assert clips[13]==clips[14] and clips[13]!=clips[10]
+                checks+=4
+                job,audio=request(17,'read',mode='unknown')
+                assert finish(job).startswith('ERR') and not audio.exists();checks+=1
                 # More than 400 phonemes must split safely and preserve the tail.
                 job,audio=request(9,'reader '*90+'Goodbye.')
                 assert finish(job)=='OK'

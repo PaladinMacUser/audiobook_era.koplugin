@@ -91,7 +91,7 @@ def package(runtime_zip, output, with_piper=False, tempo_binary=None, rhvoice_di
                 "tempo/wav-tempo", "tempo/LICENSE", "rhvoice/rhvoice-slt", "gestureguard.lua",
                 "rhvoice/data/languages/English/cmulex.fst", "rhvoice/data/voices/slt/24000/voice.data",
                 "rhvoice/data/voices/bdl/24000/voice.data", "rhvoice/data/voices/clb/24000/voice.data", "rhvoice/data/voices/alan/24000/voice.data",
-                "rhvoice/data/config/RHVoice.conf", "rhvoice/corresponding-source.tar.gz", "rhvoice/era-player", "ito/ito-speak", "ito/phonemize.sh", "ito/corresponding-source.tar.gz", "itosettings.lua", "rhvoicesettings.lua", "rhvoiceclient.lua", "speechdiagnostics.lua")
+                "rhvoice/data/config/RHVoice.conf", "rhvoice/corresponding-source.tar.gz", "rhvoice/era-player", "ito/ito-speak",  "ito/corresponding-source.tar.gz", "itosettings.lua", "rhvoicesettings.lua", "rhvoiceclient.lua", "speechdiagnostics.lua")
     if with_piper:
         required += (
                 "piper/piper.bin", "piper/lib/libonnxruntime.so.1.14.1",
@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--tempo-binary", type=Path, help="Use an already built static ARM wav-tempo")
     parser.add_argument("--rhvoice-dir", type=Path, help="Use a runtime already built by tools/build-rhvoice.py")
     parser.add_argument("--ito-dir",type=Path,help="Use an already built Ito runtime (weights stay separate)")
-    parser.add_argument("--output", type=Path, default=ROOT / "dist/audiobook-era-v0.9.2.zip")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/audiobook-era-v0.10.1.zip")
     args = parser.parse_args()
     if args.runtime_zip:
         package(args.runtime_zip, args.output, args.with_piper, args.tempo_binary, args.rhvoice_dir, args.ito_dir)

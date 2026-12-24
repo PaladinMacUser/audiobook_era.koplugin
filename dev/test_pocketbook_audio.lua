@@ -51,6 +51,10 @@ local files = {
 }
 local era_alsa_conf = files["/etc/asound.conf"]
 io.open = function(path, mode)
+    if path == "/tmp/.gst_status" and mode == "w" then
+        files[path] = ""
+        return {close=function() end}
+    end
     if files[path] ~= nil and (not mode or mode == "r") then
         return {read=function() return files[path] end, close=function() end}
     end
@@ -154,6 +158,43 @@ files["/tmp/.gst_status"] = "PLAYING\n"
 e:_startProcessWatcher(false)
 ui.scheduled[#ui.scheduled]()
 check(e.completed and not e.failed, "normal PCM completion advances")
+
+local status = "/tmp/.gst_status"
+local pipe = "PLAYING\nwav-play: write error: Streams pipe error\n"
+local function tick() ui.scheduled[#ui.scheduled]() end
+local function interrupt()
+    e.is_speaking, e.completed, e.failed = true, false, false
+    files[status] = pipe
+    e:_startProcessWatcher(false)
+    tick()
+    check(not e.failed and not e.completed and not e.audio_pid, "recover before reporting failure")
+end
+launches = launchCount()
+interrupt()
+e.is_paused = true
+tick()
+check(launchCount()==launches, "pause holds retry")
+e.is_paused = false
+tick()
+check(launchCount()==launches+1 and e.audio_pid==42424 and files[status]=="", "fresh status on one retry")
+check(spawned[#spawned]==e._last_pid_cmd, "same temporary clip and route")
+files[status]="PLAYING\n"
+tick()
+check(e.completed and not e.failed, "retry completes normally")
+interrupt()
+tick()
+files[status]=pipe
+tick()
+check(e.failed and not e.completed and launchCount()==launches+2, "second pipe error stops")
+interrupt()
+e.play_generation=e.play_generation+1
+tick()
+check(launchCount()==launches+2, "superseded recovery cannot play")
+interrupt()
+lib.pb_test_set(1,1,2)
+tick()
+check(e.failed and launchCount()==launches+2, "changed firmware route prevents retry")
+lib.pb_test_set(1,1,3)
 settings.pb_alsa_device = "tts_sm"
 check(e:getPocketBookAudioDevice() == "tts_sm", "preserve explicit existing ALSA choice")
 settings.pb_alsa_device = nil
